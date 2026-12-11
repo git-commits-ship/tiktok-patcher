@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TikTok Patcher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8ebf6;--panel:#f6f7fc;--ink:#1c2040;--mute:#6a7090;--line:#c9cee4;--cyan:#12aebf;--pink:#e8336a;font-family:"Bricolage Grotesque",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;justify-content:center;padding:32px 16px}
+main{width:100%;max-width:980px}
+h1{font-size:clamp(34px,6vw,60px);font-weight:800;letter-spacing:-.03em;margin:0 0 6px;line-height:1}
+h1 span{background:linear-gradient(90deg,var(--cyan) 0 50%,var(--pink) 50% 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);margin:0 0 28px;max-width:60ch}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:20px}
+h2{font-size:15px;font-weight:600;margin:0 0 12px;color:var(--mute)}
+#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:230px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;padding:16px;transition:border-color .15s,background .15s}
+#drop.over,#drop:hover{border-color:var(--cyan);background:#e3f6f8}
+#drop b{font-size:18px}
+#drop small{color:var(--mute);margin-top:6px}
+#preview{width:100%;max-height:300px;border-radius:12px;background:#000;display:none;margin-top:12px}
+.patch{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;cursor:pointer;background:#fff;transition:border-color .15s,box-shadow .15s}
+.patch input{margin-top:5px;width:18px;height:18px}
+.patch.on.p1{border-color:var(--cyan);box-shadow:0 0 0 4px #12aebf26}
+.patch.on.p3{border-color:#7a5cff;box-shadow:0 0 0 4px #7a5cff22}
+.patch.on.p2{border-color:var(--pink);box-shadow:0 0 0 4px #e8336a22}
+.patch b{display:block;font-size:17px}
+.patch span{font-size:13.5px;color:var(--mute)}
+.ranks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
+.rank{border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 0;font:800 26px inherit;font-family:inherit;color:var(--ink);cursor:pointer;transition:transform .1s}
+.rank small{display:block;font-size:11px;font-weight:400;color:var(--mute)}
+.rank.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rank.sel small{color:#b9bedb}
+.rank:active{transform:scale(.96)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px;flex:1;min-width:120px}
+select,input[type=number]{font:inherit;padding:9px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+button.go{width:100%;margin-top:14px;padding:16px;border:0;border-radius:14px;font:800 18px inherit;font-family:inherit;color:#fff;cursor:pointer;background:linear-gradient(90deg,var(--cyan),var(--pink))}
+button.go:disabled{opacity:.45;cursor:not-allowed}
+.bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:14px;display:none}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width .3s}
+#msg{margin-top:10px;font-size:14px;min-height:20px}
+#msg.err{color:#c4143f;white-space:pre-wrap;font-size:12px}
+a.dl{display:inline-block;margin-top:8px;padding:12px 20px;border-radius:12px;background:var(--ink);color:#fff;text-decoration:none;font-weight:600}
+.note{font-size:12.5px;color:var(--mute);margin-top:18px;max-width:80ch}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>TikTok <span>Patcher</span></h1>
+  <p class="sub">Re-encode a video at high quality and high FPS, then harden it so TikTok's upload compression hurts it less. Runs locally; nothing leaves your PC.</p>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Your video</h2>
+      <div id="drop" tabindex="0"><b>Drop a video here</b><small>or click to browse (mp4, mov, mkv, webm)</small></div>
+      <input id="file" type="file" accept="video/*" hidden>
+      <video id="preview" controls muted></video>
+    </section>
+
+    <section class="panel">
+      <h2>Patches</h2>
+      <label class="patch p1 on" id="lp1"><input type="checkbox" id="quality" checked>
+        <div><b>Patch 1: Quality + FPS</b><span>Re-encodes to 1080x1920 H.264 at your chosen FPS and rank, with optional sharpening and motion interpolation.</span></div></label>
+      <label class="patch p2 on" id="lp2"><input type="checkbox" id="shield" checked>
+        <div><b>Patch 2: TikTok Shield</b><span>Upscales to 2160x3840 with a high bitrate and light grain, so TikTok's re-encode keeps more of the detail.</span></div></label>
+
+      <label class="patch p3" id="lp3"><input type="checkbox" id="antilag">
+        <div><b>Patch 3: Anti-lag</b><span>Near-lossless 1080p encode hard-capped at 7 Mbps for smooth playback on weak phones. Overrides Shield's 4K upscale and the rank's bitrate.</span></div></label>
+
+      <h2>Quality rank</h2>
+      <div class="ranks" id="ranks">
+        <button class="rank" data-r="S">S<small>max</small></button>
+        <button class="rank sel" data-r="A">A<small>high</small></button>
+        <button class="rank" data-r="B">B<small>balanced</small></button>
+        <button class="rank" data-r="C">C<small>small</small></button>
+      </div>
+
+      <div class="row">
+        <label class="f">FPS
+          <select id="fps"><option>30</option><option selected>60</option><option>90</option><option>120</option></select></label>
+        <label class="f">Framing
+          <select id="fit"><option value="fit">Fit (black bars)</option><option value="fill">Fill (crop)</option></select></label>
+        <label class="f">Orientation
+          <select id="orient"><option value="auto">Auto</option><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="mobile" checked> Mobile-friendly playback (caps 60 fps, 1440p Shield, light decode)</label>
+      <label class="chk"><input type="checkbox" id="interp"> Motion interpolation (smoother, much slower)</label>
+      <label class="chk"><input type="checkbox" id="sharpen" checked> Sharpen</label>
+      <label class="chk"><input type="checkbox" id="grain" checked> Add light grain (Shield only)</label>
+      <label class="f" style="margin-top:6px">Encoder speed
+        <select id="preset"><option value="medium">Faster</option><option value="slow" selected>Balanced</option><option value="slower">Best quality</option></select></label>
+
+      <button class="go" id="go" disabled>Patch video</button>
+      <div class="bar" id="bar"><i id="fill"></i></div>
+      <div id="msg"></div>
+    </section>
+  </div>
+
+  <p class="note">TikTok always re-encodes uploads, so no patch can fully stop it. Shield raises the odds that the result stays sharp. Upload from the TikTok app with "Upload HD" / high quality uploads enabled if your account offers it.</p>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let file=null,rank="A";
+
+function setFile(f){
+  if(!f)return;file=f;
+  const p=$("preview");p.src=URL.createObjectURL(f);p.style.display="block";
+  $("drop").querySelector("b").textContent=f.name;
+  $("drop").querySelector("small").textContent=(f.size/1048576).toFixed(1)+" MB";
+  $("go").disabled=false;$("msg").textContent="";$("msg").className="";
+}
+$("drop").onclick=()=>$("file").click();
+$("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" ")$("file").click()};
+$("file").onchange=e=>setFile(e.target.files[0]);
+["dragover","dragenter"].forEach(ev=>$("drop").addEventListener(ev,e=>{e.preventDefault();$("drop").classList.add("over")}));
+["dragleave","drop"].forEach(ev=>$("drop").addEventListener(ev,e=>{e.preventDefault();$("drop").classList.remove("over")}));
+$("drop").addEventListener("drop",e=>setFile(e.dataTransfer.files[0]));
+
+document.querySelectorAll(".rank").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".rank").forEach(x=>x.classList.remove("sel"));
+  b.classList.add("sel");rank=b.dataset.r;
+});
+[["quality","lp1"],["shield","lp2"],["antilag","lp3"]].forEach(([c,l])=>$(c).onchange=()=>{
+  if(c==="antilag"&&$(c).checked){$("shield").checked=false;$("lp2").classList.remove("on");}
+  if(c==="shield"&&$(c).checked){$("antilag").checked=false;$("lp3").classList.remove("on");}
+  $(l).classList.toggle("on",$(c).checked);
+});
+
+$("go").onclick=async()=>{
+  if(!file)return;
+  const msg=$("msg"),bar=$("bar"),fill=$("fill"),go=$("go");
+  go.disabled=true;bar.style.display="block";fill.style.width="2%";msg.className="";msg.textContent="Uploading to local server...";
+  const shield=$("shield").checked;
+  const q=new URLSearchParams({
+    rank,fps:$("fps").value,fit:$("fit").value,orient:$("orient").value,preset:$("preset").value,
+    shield:shield?1:0,antilag:$("antilag").checked?1:0,mobile:$("mobile").checked?1:0,grain:$("grain").checked?1:0,sharpen:$("quality").checked&&$("sharpen").checked?1:0,interpolate:$("quality").checked&&$("interp").checked?1:0
+  });
+  try{
+    const r=await fetch("/upload?"+q,{method:"POST",body:file});
+    const {id}=await r.json();
+    msg.textContent="Patching...";
+    const t=setInterval(async()=>{
+      const s=await (await fetch("/status/"+id)).json();
+      fill.style.width=Math.max(2,(s.progress||0)*100)+"%";
+      if(s.status==="done"){
+        clearInterval(t);go.disabled=false;
+        msg.innerHTML=`Done (${(s.size/1048576).toFixed(1)} MB)<br><a class="dl" href="/download/${id}">Download patched.mp4</a>`;
+      }else if(s.status==="error"){
+        clearInterval(t);go.disabled=false;msg.className="err";msg.textContent=s.error||"Patch failed.";
+      }
+    },700);
+  }catch(e){go.disabled=false;msg.className="err";msg.textContent="Could not reach the local server.";}
+};
+</script>
+</body>
+</html>
